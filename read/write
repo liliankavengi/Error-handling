@@ -1,0 +1,183 @@
+import os
+import sys
+from datetime import datetime
+
+def process_text_file(content):
+    """
+    Modify the file content in various ways.
+    Returns the processed content.
+    """
+    lines = content.split('\n')
+    processed_lines = []
+    
+    # Add line numbers and word count to each line
+    for i, line in enumerate(lines, 1):
+        word_count = len(line.split())
+        if line.strip():  # Only add info to non-empty lines
+            processed_line = f"[Line {i:02d} | Words: {word_count:02d}] {line}"
+        else:
+            processed_line = line
+        processed_lines.append(processed_line)
+    
+    # Add header with processing info
+    header = f"""
+# File Processing Report
+# Processed on: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+# Total lines: {len(lines)}
+# Non-empty lines: {len([line for line in lines if line.strip()])}
+# Total words: {sum(len(line.split()) for line in lines)}
+{'='*50}
+
+"""
+    
+    return header + '\n'.join(processed_lines)
+
+def get_output_filename(input_filename):
+    """Generate output filename based on input filename."""
+    name, ext = os.path.splitext(input_filename)
+    return f"{name}_processed{ext}"
+
+def read_and_process_file():
+    """Main function to handle file reading, processing, and writing."""
+    
+    print("🖋️  File Read & Write Challenge with Error Handling 🧪")
+    print("=" * 55)
+    
+    while True:
+        # Get filename from user
+        filename = input("\nEnter the filename to process (or 'quit' to exit): ").strip()
+        
+        if filename.lower() == 'quit':
+            print("👋 Goodbye!")
+            break
+            
+        if not filename:
+            print("❌ Please enter a valid filename.")
+            continue
+        
+        try:
+            # Check if file exists
+            if not os.path.exists(filename):
+                raise FileNotFoundError(f"The file '{filename}' does not exist.")
+            
+            # Check if it's actually a file (not a directory)
+            if not os.path.isfile(filename):
+                raise IsADirectoryError(f"'{filename}' is a directory, not a file.")
+            
+            # Try to read the file
+            print(f"📖 Reading file: {filename}")
+            
+            with open(filename, 'r', encoding='utf-8') as file:
+                content = file.read()
+            
+            print(f"✅ Successfully read {len(content)} characters from '{filename}'")
+            
+            # Process the content
+            print("🔄 Processing content...")
+            processed_content = process_text_file(content)
+            
+            # Generate output filename
+            output_filename = get_output_filename(filename)
+            
+            # Check if output file already exists
+            if os.path.exists(output_filename):
+                overwrite = input(f"⚠️  Output file '{output_filename}' already exists. Overwrite? (y/n): ").strip().lower()
+                if overwrite not in ['y', 'yes']:
+                    print("❌ Operation cancelled.")
+                    continue
+            
+            # Write processed content to new file
+            print(f"📝 Writing processed content to: {output_filename}")
+            
+            with open(output_filename, 'w', encoding='utf-8') as file:
+                file.write(processed_content)
+            
+            print(f"✅ Successfully created '{output_filename}'")
+            print(f"📊 Original file size: {os.path.getsize(filename)} bytes")
+            print(f"📊 Processed file size: {os.path.getsize(output_filename)} bytes")
+            
+            # Ask if user wants to see a preview
+            preview = input("👀 Would you like to see a preview of the processed file? (y/n): ").strip().lower()
+            if preview in ['y', 'yes']:
+                print("\n" + "="*50)
+                print("PREVIEW (first 10 lines):")
+                print("="*50)
+                with open(output_filename, 'r', encoding='utf-8') as file:
+                    lines = file.readlines()
+                    for i, line in enumerate(lines[:10]):
+                        print(line.rstrip())
+                    if len(lines) > 10:
+                        print(f"... ({len(lines) - 10} more lines)")
+                print("="*50)
+            
+        except FileNotFoundError as e:
+            print(f"❌ File Error: {e}")
+            print("💡 Make sure the file exists and the path is correct.")
+            
+        except PermissionError as e:
+            print(f"❌ Permission Error: {e}")
+            print("💡 You don't have permission to read this file.")
+            
+        except IsADirectoryError as e:
+            print(f"❌ Directory Error: {e}")
+            print("💡 Please specify a file, not a directory.")
+            
+        except UnicodeDecodeError as e:
+            print(f"❌ Encoding Error: {e}")
+            print("💡 The file might be binary or use a different encoding.")
+            
+            # Offer to try different encoding
+            retry = input("🔄 Try reading with different encoding? (y/n): ").strip().lower()
+            if retry in ['y', 'yes']:
+                try:
+                    with open(filename, 'r', encoding='latin1') as file:
+                        content = file.read()
+                    print("✅ Successfully read file with latin1 encoding.")
+                    # Continue with processing...
+                except Exception as e2:
+                    print(f"❌ Still couldn't read file: {e2}")
+            
+        except OSError as e:
+            print(f"❌ OS Error: {e}")
+            print("💡 There was a system-level error accessing the file.")
+            
+        except Exception as e:
+            print(f"❌ Unexpected Error: {e}")
+            print("💡 An unexpected error occurred. Please try again.")
+        
+        # Ask if user wants to process another file
+        another = input("\n🔄 Process another file? (y/n): ").strip().lower()
+        if another not in ['y', 'yes']:
+            print("👋 Thanks for using the File Processor!")
+            break
+
+def create_sample_file():
+    """Create a sample file for testing."""
+    sample_content = """Welcome to the File Processing Demo!
+
+This is a sample text file that you can use to test the file processor.
+It contains multiple lines with different lengths.
+
+Some lines have many words while others are short.
+This line has exactly ten words in it for testing purposes.
+
+Empty lines will be preserved in the output.
+
+The processor will add line numbers and word counts to each line.
+Have fun experimenting with different text files!
+"""
+    
+    with open('sample.txt', 'w', encoding='utf-8') as file:
+        file.write(sample_content)
+    print("📝 Created 'sample.txt' for testing!")
+
+if __name__ == "__main__":
+    print("🚀 File Processor Starting...")
+    
+    # Ask if user wants to create a sample file
+    create_sample = input("📝 Create a sample file for testing? (y/n): ").strip().lower()
+    if create_sample in ['y', 'yes']:
+        create_sample_file()
+    
+    # Start the main program
+    read_and_process_file()
